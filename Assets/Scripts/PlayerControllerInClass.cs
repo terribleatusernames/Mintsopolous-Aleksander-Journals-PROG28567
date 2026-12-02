@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 using UnityEngine.InputSystem;
+
+
 
 public class PlayerControllerInClass : MonoBehaviour
 {
@@ -41,7 +44,7 @@ public class PlayerControllerInClass : MonoBehaviour
     private bool isJumping = false;
 
     private FacingDirection facingDirection = FacingDirection.right;
-
+    public CharacterState CurrentState { get; private set; }
     private Keyboard keyboard;
 
     void Start()
@@ -56,11 +59,19 @@ public class PlayerControllerInClass : MonoBehaviour
         terminalVelocity = gravity;
 
         keyboard = Keyboard.current;
+
+        ChangeState(CharacterState.idle);
     }
 
     void Update()
     {
         CheckForGround();
+
+        if(CurrentState == CharacterState.dead)
+        {
+            return;
+        }
+
 
         Vector2 playerInput = new ();
 
@@ -82,6 +93,8 @@ public class PlayerControllerInClass : MonoBehaviour
         }
 
         MovementUpdate(playerInput);
+
+        UpdateCharacterState();
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -97,13 +110,26 @@ public class PlayerControllerInClass : MonoBehaviour
         }
     }
 
+    private void UpdateCharacterState()
+    { 
+    if(!isJumping && isGrounded)
+        {
+            if(velocity.x != 0) ChangeState(CharacterState.walking);
+            else ChangeState(CharacterState.idle);
+        }
+    }
+
     private void FixedUpdate()
     {
         if (!isGrounded)
         {
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
+
+            if (velocity.y < 0) ChangeState(CharacterState.falling);
+            else if (velocity.y > 0) ChangeState(CharacterState.jumping);
         }
+
         else
         {
             velocity.y = 0;
@@ -129,7 +155,7 @@ public class PlayerControllerInClass : MonoBehaviour
 
     public bool IsWalking()
     {
-        return velocity.x != 0;
+        return CurrentState == CharacterState.walking;
     }
 
     public bool IsGrounded()
@@ -142,6 +168,15 @@ public class PlayerControllerInClass : MonoBehaviour
         return facingDirection;
     }
 
+    private void ChangeState(CharacterState state)
+{
+        if (CurrentState == state)
+        {
+            return;
+        }
+
+        CurrentState = state;
+    }
     public void OnDrawGizmos()
     {
         Gizmos.DrawWireCube(transform.position + (Vector3)groundCheckOffset, groundCheckSize);

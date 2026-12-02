@@ -1,7 +1,12 @@
 
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+public enum CharacterState
+{
+    idle, walking, jumping, falling, dead
+}
 public class PlayerController : MonoBehaviour
 {
     private Rigidbody2D rb;
@@ -27,8 +32,10 @@ public class PlayerController : MonoBehaviour
     private Vector2 velocity;
 
     public float coyoteTime = 5f;
-    public bool isGrounded = false;
+    //public bool isGrounded = false;
 
+    public Action OnStateChanged;
+    public CharacterState CurrentState { get; private set; }
     public enum FacingDirection
     {
         left, right
@@ -55,6 +62,8 @@ public class PlayerController : MonoBehaviour
         gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2);
         jumpVelocity = 2 * apexHeight / apexTime;
         terminalVelocity = gravity;
+
+        ChangeState(CharacterState.idle);
     }
 
     void Update()
@@ -70,6 +79,11 @@ public class PlayerController : MonoBehaviour
         else
         {
             coyoteTimeCounter -= Time.deltaTime;
+        }
+
+        if (CurrentState == CharacterState.dead)
+        {
+            return;
         }
 
         Vector2 playerInput = new Vector2();
@@ -90,7 +104,10 @@ public class PlayerController : MonoBehaviour
         }
 
         MovementUpdate(playerInput);
+
+        UpdateCharacterState();
     }
+
     private void MovementUpdate(Vector2 playerInput)
     {
         if (playerInput.x != 0)
@@ -109,7 +126,13 @@ public class PlayerController : MonoBehaviour
         {
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
-        } else
+
+
+            if (velocity.y < 0) ChangeState(CharacterState.falling);
+            else if (velocity.y > 0) ChangeState(CharacterState.jumping);
+
+        }
+        else
         {
             if (groundCheckTimer > 0.1f)
             {
@@ -137,15 +160,34 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void UpdateCharacterState()
+    {
+        if (!isJumping && IsGrounded())
+        {
+            if (velocity.x != 0) ChangeState(CharacterState.walking);
+            else ChangeState(CharacterState.idle);
+        }
+    }
 
 
     public bool IsWalking()
     {
-        return rb.linearVelocity.x > 0.1f || rb.linearVelocity.x < -0.1f;
+        return CurrentState == CharacterState.walking;
     }
     public bool IsGrounded()
     {
         return player.IsTouching(filter);
+    }
+
+    private void ChangeState(CharacterState state)
+    {
+        if (CurrentState == state)
+        {
+            return;
+        }
+
+        CurrentState = state;
+        OnStateChanged?.Invoke();
     }
 
     public FacingDirection GetFacingDirection()
