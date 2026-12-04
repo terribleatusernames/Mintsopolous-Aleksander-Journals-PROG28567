@@ -41,6 +41,11 @@ public class PlayerController : MonoBehaviour
         left, right
     }
 
+    // Dashing
+    public float dashSpeed = 20f;
+    public float dashDuration = 0.2f;
+
+
     void Start()
     {
 
@@ -87,17 +92,27 @@ public class PlayerController : MonoBehaviour
         }
 
         Vector2 playerInput = new Vector2();
-
+        if (Keyboard.current.upArrowKey.isPressed)
+        {
+            playerInput.y = 1;
+        }
         if (Keyboard.current.leftArrowKey.isPressed)
         {
             playerInput.x = -1;
         }
-        else if (Keyboard.current.rightArrowKey.isPressed)
+        
+        if (Keyboard.current.rightArrowKey.isPressed)
         {
             playerInput.x = 1;
         }
 
-        if (Keyboard.current.upArrowKey.wasPressedThisFrame && coyoteTimeCounter > 0)
+        if (Keyboard.current.ctrlKey.wasPressedThisFrame)
+        {
+            
+            Dash(playerInput);
+        }
+
+        if (Keyboard.current.spaceKey.wasPressedThisFrame && coyoteTimeCounter > 0)
         {
             isJumping = true;
            
@@ -106,8 +121,16 @@ public class PlayerController : MonoBehaviour
         MovementUpdate(playerInput);
 
         UpdateCharacterState();
+
+        
     }
 
+    private void Dash(Vector2 direction) {
+
+
+        velocity = direction * dashSpeed;
+
+    }
     private void MovementUpdate(Vector2 playerInput)
     {
         if (playerInput.x != 0)
@@ -146,7 +169,7 @@ public class PlayerController : MonoBehaviour
             coyoteTimeCounter = 0f;
             isJumping = false;
         }
-        print(velocity);
+        //print(velocity);
 
         rb.linearVelocity = velocity;
 
